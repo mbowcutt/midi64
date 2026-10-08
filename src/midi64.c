@@ -43,7 +43,26 @@ size_t midi_rx_poll(int port, uint8_t * buf, size_t buf_len)
 
 static uint8_t get_num_data_bytes(uint8_t status_byte)
 {
-    if (MIDI_SYS_COM_TUNE_REQUEST <= status_byte)
+    if (0 == (0x80 & status_byte))
+    {
+        // Data Byte, not valid.
+        return 0;
+    }
+    else if ((MIDI_SYS_COM_RSVD1 == status_byte)
+             || (MIDI_SYS_COM_RSVD2 == status_byte)
+             || (MIDI_SYS_RT_RSVD1 == status_byte)
+             || (MIDI_SYS_RT_RSVD2 == status_byte))
+    {
+        // Byte is undefined, not valid.
+        return 0;
+    }
+    else if ((MIDI_SYS_EX == status_byte)
+             || (MIDI_SYS_EOX == status_byte))
+    {
+        /// TODO: SysEx not yet implemented.
+        return 0;
+    }
+    else if (MIDI_SYS_COM_TUNE_REQUEST <= status_byte)
     {
         return 0;
     }
@@ -53,13 +72,6 @@ static uint8_t get_num_data_bytes(uint8_t status_byte)
              || ((status_byte & 0xF0) == MIDI_CHANNEL_PRESSURE))
     {
         return 1;
-    }
-    else if ((0 == (0x80 & status_byte))
-             || (0xF4 == status_byte) || (0xF5 == status_byte)
-             || (MIDI_SYS_EX == status_byte))
-    {
-        // Not a valid byte. Just discard.
-        return 0;
     }
     else
     {
