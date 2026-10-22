@@ -4,41 +4,55 @@
 
 #define JOYBUS_COMMAND_ID_MIDI_RX 0xD0
 
-#define MIDI_RX_OVERHEAD 1
-#define MIDI_RX_TOTAL (MIDI_RX_PAYLOAD + MIDI_RX_OVERHEAD)
+#define JOYBUS_CMD_POS 0
+#define MIDI_OUT_SIZE_POS 1
+#define MIDI_OUT_DATA_POS 2
 
-static uint64_t rx_input_buf[128] __attribute__((aligned(8)));
-static uint64_t rx_output_buf[128] __attribute__((aligned(8)));
+#define MIDI_IN_SIZE_POS 0
+#define MIDI_IN_DATA_POS 1
+
+#define MIDI_BUF_SIZE 128
+
+static uint64_t rx_input_buf[MIDI_BUF_SIZE] __attribute__((aligned(8)));
+static uint64_t rx_output_buf[MIDI_BUF_SIZE] __attribute__((aligned(8)));
 
 static uint8_t get_num_data_bytes(uint8_t status_byte);
 
-size_t midi_rx_poll(int port, uint8_t * buf, size_t buf_len)
+size_t midi_poll_joybus(int port, uint8_t * buf, size_t buf_len)
 {
     if ((buf == NULL) || (buf_len == 0))
     {
         return 0;
     }
 
+    if (buf_len > MIDI_BUF_SIZE)
+    {
+        buf_len = MIDI_BUF_SIZE;
+    }
+
     uint8_t * send_buf = (uint8_t *)rx_input_buf;
     uint8_t * recv_buf = (uint8_t *)rx_output_buf;
 
-    send_buf[0] = JOYBUS_COMMAND_ID_MIDI_RX;
-    send_buf[1] = 0;
-    send_buf[2] = MIDI_RX_TOTAL;
+    send_buf[JOYBUS_CMD_POS] = JOYBUS_COMMAND_ID_MIDI_RX;
+    send_buf[MIDI_OUT_SIZE_POS] = 0;
+
+    // TODO: Copy out queue to send_buf[MIDI_OUT_DATA_POS]
+
+    send_buf[MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS]] = MIDI_BUF_SIZE;
 
     joybus_exec_cmd(port,
-                    3,
-                    MIDI_RX_TOTAL,
+                    MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS] + 1,
+                    buf_len,
                     send_buf,
                     recv_buf);
 
-    uint8_t bytes_received = recv_buf[0];
+    uint8_t bytes_received = recv_buf[MIDI_IN_SIZE_POS];
     if (bytes_received > buf_len)
     {
         bytes_received = buf_len;
     }
 
-    memcpy(buf, &recv_buf[MIDI_RX_OVERHEAD], bytes_received);
+    memcpy(buf, &recv_buf[MIDI_IN_DATA_POS], bytes_received);
     return (size_t) bytes_received;
 }
 

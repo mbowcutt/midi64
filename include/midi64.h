@@ -84,13 +84,13 @@ typedef struct {
 /// @param buf_len Maximum size of buf. The bytes read will be minimum between
 /// this value and MIDI_RX_PAYLOAD.
 /// @return The number of bytes written to buf.
-size_t midi_rx_poll(int port, uint8_t * buf, size_t buf_len);
+size_t midi_poll_joybus(int port, uint8_t * buf, size_t buf_len);
 
-/// Parse the buffer filled by midi_rx_poll for MIDI messages. Writes the
+/// Parse the buffer filled by midi_poll_joybus for MIDI messages. Writes the
 /// formatted messages to the output buffer.
 /// @param[in,out] state Pointer to the parser state. Caller must initialize a
 /// structure of this type and pass it into each function call.
-/// @param[in] buf The unformatted MIDI RX bytes retrieved from midi_rx_poll.
+/// @param[in] buf The unformatted MIDI RX bytes retrieved from midi_poll_joybus.
 /// @param buf_len The number of bytes in buf.
 /// @param[out] msg_buf The formatted MIDI messages.
 /// @param msg_buf_len The number of messages in msg_buf.

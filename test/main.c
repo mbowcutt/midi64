@@ -4,6 +4,6 @@ int main(void)
 {
     while (1)
     {
-        midi_rx_poll(0, NULL, 0);
+        midi_poll_joybus(0, NULL, 0);
     }
 }
