@@ -7,8 +7,8 @@
 #define MIDI_RX_OVERHEAD 1
 #define MIDI_RX_TOTAL (MIDI_RX_PAYLOAD + MIDI_RX_OVERHEAD)
 
-static uint64_t rx_input_buf[1] __attribute__((aligned(8)));
-static uint64_t rx_output_buf[(MIDI_RX_TOTAL + 7) / 8] __attribute__((aligned(8)));
+static uint64_t rx_input_buf[128] __attribute__((aligned(8)));
+static uint64_t rx_output_buf[128] __attribute__((aligned(8)));
 
 static uint8_t get_num_data_bytes(uint8_t status_byte);
 
@@ -23,10 +23,11 @@ size_t midi_rx_poll(int port, uint8_t * buf, size_t buf_len)
     uint8_t * recv_buf = (uint8_t *)rx_output_buf;
 
     send_buf[0] = JOYBUS_COMMAND_ID_MIDI_RX;
-    send_buf[1] = MIDI_RX_TOTAL;
+    send_buf[1] = 0;
+    send_buf[2] = MIDI_RX_TOTAL;
 
     joybus_exec_cmd(port,
-                    2,
+                    3,
                     MIDI_RX_TOTAL,
                     send_buf,
                     recv_buf);
@@ -37,7 +38,7 @@ size_t midi_rx_poll(int port, uint8_t * buf, size_t buf_len)
         bytes_received = buf_len;
     }
 
-    memcpy(buf, &recv_buf[1], bytes_received);
+    memcpy(buf, &recv_buf[MIDI_RX_OVERHEAD], bytes_received);
     return (size_t) bytes_received;
 }
 
