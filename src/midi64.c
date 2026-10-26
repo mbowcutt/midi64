@@ -2,7 +2,7 @@
 
 #include <libdragon.h>
 
-#define JOYBUS_COMMAND_ID_MIDI_RX 0xD0
+#define JOYBUS_COMMAND_ID_MIDI 0xD0
 
 #define JOYBUS_CMD_POS 0
 #define MIDI_OUT_SIZE_POS 1
@@ -13,8 +13,8 @@
 
 #define MIDI_BUF_SIZE 128
 
-static uint64_t rx_input_buf[MIDI_BUF_SIZE] __attribute__((aligned(8)));
-static uint64_t rx_output_buf[MIDI_BUF_SIZE] __attribute__((aligned(8)));
+static uint8_t send_buf[MIDI_BUF_SIZE] __attribute__((aligned(8))) = {0};
+static uint8_t recv_buf[MIDI_BUF_SIZE] __attribute__((aligned(8))) = {0};
 
 static uint8_t get_num_data_bytes(uint8_t status_byte);
 
@@ -30,14 +30,7 @@ size_t midi_poll_joybus(int port, uint8_t * buf, size_t buf_len)
         buf_len = MIDI_BUF_SIZE;
     }
 
-    uint8_t * send_buf = (uint8_t *)rx_input_buf;
-    uint8_t * recv_buf = (uint8_t *)rx_output_buf;
-
-    send_buf[JOYBUS_CMD_POS] = JOYBUS_COMMAND_ID_MIDI_RX;
-    send_buf[MIDI_OUT_SIZE_POS] = 0;
-
-    // TODO: Copy out queue to send_buf[MIDI_OUT_DATA_POS]
-
+    send_buf[JOYBUS_CMD_POS] = JOYBUS_COMMAND_ID_MIDI;
     send_buf[MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS]] = MIDI_BUF_SIZE;
 
     joybus_exec_cmd(port,
@@ -45,6 +38,8 @@ size_t midi_poll_joybus(int port, uint8_t * buf, size_t buf_len)
                     buf_len,
                     send_buf,
                     recv_buf);
+
+    send_buf[MIDI_OUT_SIZE_POS] = 0;
 
     uint8_t bytes_received = recv_buf[MIDI_IN_SIZE_POS];
     if (bytes_received > buf_len)
@@ -142,4 +137,34 @@ size_t midi_process_messages(midi_parser_state * state,
     }
 
     return msg_idx;
+}
+
+void midi_note_on(uint8_t ch, uint8_t note, uint8_t vel)
+{
+    if ((ch >= 16) || (note > MIDI_MAX_DATA_BYTE) || (vel > MIDI_MAX_DATA_BYTE))
+    {
+        return;
+    }
+
+    uint8_t cur_size = MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS];
+    send_buf[cur_size] = MIDI_NOTE_ON | ch;
+    send_buf[cur_size + 1] = note;
+    send_buf[cur_size + 2] = vel;
+
+    send_buf[MIDI_OUT_SIZE_POS] += 3;
+}
+
+void midi_note_off(uint8_t ch, uint8_t note, uint8_t vel)
+{
+    if ((ch >= 16) || (note > MIDI_MAX_DATA_BYTE) || (vel > MIDI_MAX_DATA_BYTE))
+    {
+        return;
+    }
+
+    uint8_t cur_size = MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS];
+    send_buf[cur_size] = MIDI_NOTE_OFF | ch;
+    send_buf[cur_size + 1] = note;
+    send_buf[cur_size + 2] = vel;
+
+    send_buf[MIDI_OUT_SIZE_POS] += 3;
 }

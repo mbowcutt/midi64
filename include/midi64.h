@@ -98,6 +98,9 @@ size_t midi_process_messages(midi_parser_state * state,
                              uint8_t * buf, size_t buf_len,
                              midi_msg * msg_buf, size_t msg_buf_len);
 
+void midi_note_on(uint8_t ch, uint8_t note, uint8_t vel);
+void midi_note_off(uint8_t ch, uint8_t note, uint8_t vel);
+
 
 #ifdef __cplusplus
 }
