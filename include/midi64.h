@@ -100,6 +100,8 @@ size_t midi_process_messages(midi_parser_state * state,
 
 void midi_note_on(uint8_t ch, uint8_t note, uint8_t vel);
 void midi_note_off(uint8_t ch, uint8_t note, uint8_t vel);
+void midi_pitch_bend(uint8_t ch, uint16_t val);
+void midi_cc(uint8_t ch, uint8_t cc, uint8_t val);
 
 
 #ifdef __cplusplus

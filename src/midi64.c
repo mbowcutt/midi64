@@ -168,3 +168,34 @@ void midi_note_off(uint8_t ch, uint8_t note, uint8_t vel)
 
     send_buf[MIDI_OUT_SIZE_POS] += 3;
 }
+
+void midi_pitch_bend(uint8_t ch, uint16_t val)
+{
+    if ((ch >= 16) || (val > MIDI_MAX_NRPN_VAL))
+    {
+        return;
+    }
+
+    uint8_t cur_size = MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS];
+    send_buf[cur_size] = MIDI_PITCH_BEND | ch;
+    send_buf[cur_size + 1] = (val >> 7);
+    send_buf[cur_size + 2] = (val & 0x7F);
+
+    send_buf[MIDI_OUT_SIZE_POS] += 3;
+}
+
+void midi_cc(uint8_t ch, uint8_t cc, uint8_t val)
+{
+    if ((ch >= 16) || (cc > MIDI_MAX_DATA_BYTE) || (val > MIDI_MAX_DATA_BYTE))
+    {
+        return;
+    }
+
+    uint8_t cur_size = MIDI_OUT_DATA_POS + send_buf[MIDI_OUT_SIZE_POS];
+    send_buf[cur_size] = MIDI_CONTROL_CHANGE | ch;
+    send_buf[cur_size + 1] = cc;
+    send_buf[cur_size + 2] = val;
+
+    send_buf[MIDI_OUT_SIZE_POS] += 3;
+
+}
